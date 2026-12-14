@@ -9,6 +9,7 @@ object RiskAnalyzer {
     private const val MEDIUM_THRESHOLD = 3
     private const val HIGH_THRESHOLD = 7
     private const val JOKE_THREAT_WEIGHT = 3
+    private const val DANGEROUS_LINK_EXTRA = 4
 
     private val laughEmojis = listOf("\uD83D\uDE02", "\uD83E\uDD23", "\uD83D\uDE06")
     private val jokeWords = Regex(
@@ -32,6 +33,12 @@ object RiskAnalyzer {
             if (flagged) flaggedSegments++
         }
 
+        // Links are read from the raw text, before sentence splitting breaks them apart.
+        val worstLink = LinkChecker.analyzeText(text)
+            .filter { it.level != RiskLevel.LOW }
+            .maxByOrNull { it.score }
+        if (worstLink != null) found += Indicator.SUSPICIOUS_LINK
+
         val joking = looksLikeJoke(text)
         val reasons = mutableListOf<String>()
         var score = 0
@@ -47,6 +54,10 @@ object RiskAnalyzer {
             }
         }
 
+        if (worstLink != null) {
+            reasons += "Link ${worstLink.host}: " + worstLink.reasons.joinToString("; ")
+            if (worstLink.level == RiskLevel.HIGH) score += DANGEROUS_LINK_EXTRA
+        }
         if (flaggedSegments >= 3) {
             score += 2
             reasons += "Several separate messages contain warning signs (repeated behavior)"

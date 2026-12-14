@@ -35,4 +35,25 @@ class RiskAnalyzerTest {
         assertTrue(result.requiresHumanReview)
         assertTrue(result.reasons.isNotEmpty())
     }
+
+    @Test
+    fun dangerousLinkInsideMessageIsHigh() {
+        val result = RiskAnalyzer.analyze("Look at this http://faceb00k-login.xyz/verify")
+        assertEquals(RiskLevel.HIGH, result.level)
+        assertTrue(Indicator.SUSPICIOUS_LINK in result.indicators)
+    }
+
+    @Test
+    fun officialLinkStaysQuiet() {
+        val result = RiskAnalyzer.analyze("Look at this https://www.instagram.com/p/abc")
+        assertEquals(RiskLevel.LOW, result.level)
+        assertTrue(result.indicators.isEmpty())
+    }
+
+    @Test
+    fun shortenedLinkIsMedium() {
+        val result = RiskAnalyzer.analyze("click here https://bit.ly/3abc")
+        assertEquals(RiskLevel.MEDIUM, result.level)
+        assertTrue(Indicator.SUSPICIOUS_LINK in result.indicators)
+    }
 }
