@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -22,13 +24,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.digitalshield.app.ui.ReportScreen
 
 enum class Screen(val title: String, val description: String) {
     Home("Digital Shield", "Protecting children in their digital life."),
     ScreenTime("Screen time", "Coming next: app usage statistics and daily limits."),
     ContentProtection("Content protection", "Coming later: website and domain filtering."),
-    Cyberbullying("Report cyberbullying", "Coming later: analyze a message or screenshot shared by the child."),
-    SuspiciousContact("Suspicious contact", "Coming later: detect risky requests and suspicious links.")
+    Cyberbullying(
+        "Report cyberbullying",
+        "Paste a message that hurt or scared you. The analysis happens on this phone only."
+    ),
+    SuspiciousContact(
+        "Suspicious contact",
+        "Paste a message from someone you do not know, or a link you received. The analysis happens on this phone only."
+    )
 }
 
 class MainActivity : ComponentActivity() {
@@ -58,25 +67,35 @@ fun DigitalShieldApp() {
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(current.description)
-
-            if (current == Screen.Home) {
-                Screen.values()
-                    .filter { it != Screen.Home }
-                    .forEach { screen ->
-                        Button(
-                            onClick = { current = screen },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(screen.title)
+            when (current) {
+                Screen.Home -> {
+                    Text(current.description)
+                    Screen.values()
+                        .filter { it != Screen.Home }
+                        .forEach { screen ->
+                            Button(
+                                onClick = { current = screen },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(screen.title)
+                            }
                         }
+                }
+                Screen.Cyberbullying, Screen.SuspiciousContact -> {
+                    ReportScreen(prompt = current.description)
+                    Button(onClick = { current = Screen.Home }) {
+                        Text("Back")
                     }
-            } else {
-                Button(onClick = { current = Screen.Home }) {
-                    Text("Back")
+                }
+                else -> {
+                    Text(current.description)
+                    Button(onClick = { current = Screen.Home }) {
+                        Text("Back")
+                    }
                 }
             }
         }
