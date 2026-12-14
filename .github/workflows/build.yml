@@ -20,6 +20,13 @@ jobs:
         with:
           gradle-version: 8.7
 
+      - name: Download free website blocklists (StevenBlack/hosts, MIT license)
+        run: |
+          mkdir -p app/src/main/assets/blocklists
+          curl -fsSL https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/porn-only/hosts -o app/src/main/assets/blocklists/adult.txt || echo "Adult list unavailable, the app will use its built-in list"
+          curl -fsSL https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/gambling-only/hosts -o app/src/main/assets/blocklists/gambling.txt || echo "Gambling list unavailable, the app will use its built-in list"
+          ls -la app/src/main/assets/blocklists
+
       - name: Run unit tests
         run: gradle testDebugUnitTest --no-daemon
 
