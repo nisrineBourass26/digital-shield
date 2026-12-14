@@ -25,10 +25,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.digitalshield.app.ui.ReportScreen
+import com.digitalshield.app.ui.ScreenTimeScreen
 
 enum class Screen(val title: String, val description: String) {
     Home("Digital Shield", "Protecting children in their digital life."),
-    ScreenTime("Screen time", "Coming next: app usage statistics and daily limits."),
+    ScreenTime("Screen time", "How long each app was used today, compared with the limits of an age profile."),
     ContentProtection("Content protection", "Coming later: website and domain filtering."),
     Cyberbullying(
         "Report cyberbullying",
@@ -84,6 +85,13 @@ fun DigitalShieldApp() {
                                 Text(screen.title)
                             }
                         }
+                }
+                Screen.ScreenTime -> {
+                    Text(current.description)
+                    ScreenTimeScreen()
+                    Button(onClick = { current = Screen.Home }) {
+                        Text("Back")
+                    }
                 }
                 Screen.Cyberbullying, Screen.SuspiciousContact -> {
                     ReportScreen(prompt = current.description)
