@@ -2,12 +2,24 @@ package com.digitalshield.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SupportAgent
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -17,8 +29,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -37,7 +51,7 @@ fun ReportScreen(prompt: String, onNeedHelp: () -> Unit) {
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text(prompt)
 
@@ -58,6 +72,8 @@ fun ReportScreen(prompt: String, onNeedHelp: () -> Unit) {
             enabled = text.isNotBlank(),
             modifier = Modifier.fillMaxWidth()
         ) {
+            Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(8.dp))
             Text("Analyze")
         }
 
@@ -74,7 +90,11 @@ fun ReportScreen(prompt: String, onNeedHelp: () -> Unit) {
                         shareText(context, message, "Send to a trusted adult")
                     },
                     modifier = Modifier.fillMaxWidth()
-                ) { Text("Tell a trusted adult") }
+                ) {
+                    Icon(Icons.Filled.SupportAgent, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Tell a trusted adult")
+                }
                 Text(
                     "This sends only a short note. The message itself is not included, and you can edit the note first.",
                     style = MaterialTheme.typography.bodySmall
@@ -92,30 +112,39 @@ fun ReportScreen(prompt: String, onNeedHelp: () -> Unit) {
 private fun ResultCard(result: AnalysisResult) {
     val title: String
     val color: Color
+    val icon: ImageVector
     when (result.level) {
         RiskLevel.LOW -> {
             title = "Low risk"
-            color = Color(0xFF2E7D32)
+            color = Brand.Green
+            icon = Icons.Filled.CheckCircle
         }
         RiskLevel.MEDIUM -> {
             title = "Medium risk"
             color = Color(0xFFEF6C00)
+            icon = Icons.Filled.Warning
         }
         RiskLevel.HIGH -> {
             title = "High risk"
-            color = Color(0xFFC62828)
+            color = Brand.Red
+            icon = Icons.Filled.Error
         }
     }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = color.copy(alpha = 0.12f))
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text(title, style = MaterialTheme.typography.titleLarge, color = color)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(36.dp))
+                Spacer(Modifier.width(10.dp))
+                Text(title, style = MaterialTheme.typography.titleLarge, color = color, fontWeight = FontWeight.Bold)
+            }
             Text("Language: " + languageLabel(result.language))
 
             if (result.reasons.isNotEmpty()) {

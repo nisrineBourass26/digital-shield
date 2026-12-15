@@ -9,8 +9,9 @@
 
     <application
         android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
         android:label="Digital Shield"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/Theme.DigitalShield">
         <activity
             android:name=".MainActivity"
             android:exported="true">
