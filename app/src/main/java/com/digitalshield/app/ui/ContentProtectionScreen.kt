@@ -36,7 +36,7 @@ import com.digitalshield.app.filter.WebFilterVpnService
 import kotlinx.coroutines.delay
 
 @Composable
-fun ContentProtectionScreen() {
+fun ContentProtectionScreen(parentMode: Boolean = false) {
     val context = LocalContext.current
     val settings = remember { FilterSettings(context) }
 
@@ -113,28 +113,41 @@ fun ContentProtectionScreen() {
                     if (running) "Website protection is ON" else "Website protection is OFF",
                     fontWeight = FontWeight.Bold
                 )
-                Switch(
-                    checked = running,
-                    onCheckedChange = { on -> if (on) turnOn() else turnOff() }
-                )
+                if (parentMode) {
+                    Switch(
+                        checked = running,
+                        onCheckedChange = { on -> if (on) turnOn() else turnOff() }
+                    )
+                }
             }
         }
 
-        Text("Blocked categories", fontWeight = FontWeight.Bold)
-        BlockCategory.values().forEach { category ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Text(category.label)
-                Switch(
-                    checked = category in categories,
-                    onCheckedChange = { on ->
-                        settings.setCategory(category, on)
-                        categories = settings.categories()
-                    }
-                )
+        if (parentMode) {
+            Text("Blocked categories", fontWeight = FontWeight.Bold)
+            BlockCategory.values().forEach { category ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(category.label)
+                    Switch(
+                        checked = category in categories,
+                        onCheckedChange = { on ->
+                            settings.setCategory(category, on)
+                            categories = settings.categories()
+                        }
+                    )
+                }
+            }
+        } else {
+            val names = categories.joinToString(", ") { it.label }
+            Text(
+                if (names.isEmpty()) "No categories are blocked right now." else "Blocked for you: $names",
+                fontWeight = FontWeight.Bold
+            )
+            if (!running) {
+                Text("Protection is off. Ask your parent to turn it on.")
             }
         }
 
@@ -152,77 +165,79 @@ fun ContentProtectionScreen() {
             }
         }
 
-        Text("Your own lists", fontWeight = FontWeight.Bold)
-        OutlinedTextField(
-            value = newDomain,
-            onValueChange = {
-                newDomain = it
-                message = ""
-            },
-            modifier = Modifier.fillMaxWidth(),
-            singleLine = true,
-            label = { Text("Website, for example example.com") }
-        )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Button(
-                onClick = {
-                    if (settings.addCustomBlocked(newDomain)) {
-                        newDomain = ""
-                        message = "Added to the blocked list."
-                        refresh()
-                    } else {
-                        message = "Please type a website like example.com."
-                    }
+        if (parentMode) {
+            Text("Your own lists", fontWeight = FontWeight.Bold)
+            OutlinedTextField(
+                value = newDomain,
+                onValueChange = {
+                    newDomain = it
+                    message = ""
                 },
-                modifier = Modifier.weight(1f)
-            ) { Text("Block") }
-            OutlinedButton(
-                onClick = {
-                    if (settings.addCustomAllowed(newDomain)) {
-                        newDomain = ""
-                        message = "Added to the always-allowed list."
-                        refresh()
-                    } else {
-                        message = "Please type a website like example.com."
-                    }
-                },
-                modifier = Modifier.weight(1f)
-            ) { Text("Always allow") }
-        }
-        if (message.isNotEmpty()) Text(message)
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+                label = { Text("Website, for example example.com") }
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Button(
+                    onClick = {
+                        if (settings.addCustomBlocked(newDomain)) {
+                            newDomain = ""
+                            message = "Added to the blocked list."
+                            refresh()
+                        } else {
+                            message = "Please type a website like example.com."
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Block") }
+                OutlinedButton(
+                    onClick = {
+                        if (settings.addCustomAllowed(newDomain)) {
+                            newDomain = ""
+                            message = "Added to the always-allowed list."
+                            refresh()
+                        } else {
+                            message = "Please type a website like example.com."
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) { Text("Always allow") }
+            }
+            if (message.isNotEmpty()) Text(message)
 
-        if (customBlocked.isNotEmpty()) {
-            Text("Always blocked:")
-            customBlocked.forEach { domain ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(domain)
-                    TextButton(onClick = {
-                        settings.removeCustomBlocked(domain)
-                        refresh()
-                    }) { Text("Remove") }
+            if (customBlocked.isNotEmpty()) {
+                Text("Always blocked:")
+                customBlocked.forEach { domain ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(domain)
+                        TextButton(onClick = {
+                            settings.removeCustomBlocked(domain)
+                            refresh()
+                        }) { Text("Remove") }
+                    }
                 }
             }
-        }
-        if (customAllowed.isNotEmpty()) {
-            Text("Always allowed:")
-            customAllowed.forEach { domain ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(domain)
-                    TextButton(onClick = {
-                        settings.removeCustomAllowed(domain)
-                        refresh()
-                    }) { Text("Remove") }
+            if (customAllowed.isNotEmpty()) {
+                Text("Always allowed:")
+                customAllowed.forEach { domain ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(domain)
+                        TextButton(onClick = {
+                            settings.removeCustomAllowed(domain)
+                            refresh()
+                        }) { Text("Remove") }
+                    }
                 }
             }
         }

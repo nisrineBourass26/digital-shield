@@ -4,8 +4,6 @@ import android.content.Intent
 import android.provider.Settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
@@ -26,6 +24,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.digitalshield.app.parent.ParentSettings
+import com.digitalshield.app.screentime.AgeProfiles
 import com.digitalshield.app.screentime.AppDecision
 import com.digitalshield.app.screentime.AppStatus
 import com.digitalshield.app.screentime.DefaultPolicies
@@ -34,9 +34,6 @@ import com.digitalshield.app.screentime.ScreenTimeEngine
 import com.digitalshield.app.usage.UsageReader
 import java.time.LocalTime
 
-/** Age profile label to a representative age used to pick the default policy. */
-private val profiles = listOf("3-5" to 4, "6-9" to 8, "10-12" to 11, "13-17" to 15)
-
 private val trackedApps = listOf(
     KnownApps.TIKTOK,
     KnownApps.INSTAGRAM,
@@ -44,49 +41,33 @@ private val trackedApps = listOf(
     KnownApps.FACEBOOK
 )
 
+/** The child's view: today's usage against the limits of the age profile the parent chose. */
 @Composable
 fun ScreenTimeScreen() {
     val context = LocalContext.current
     val reader = remember { UsageReader(context) }
+    val parent = remember { ParentSettings(context) }
     var hasPermission by remember { mutableStateOf(reader.hasPermission()) }
     var usage by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
-    var selected by remember { mutableStateOf(3) }
+    var profileIndex by remember { mutableStateOf(parent.ageProfileIndex) }
 
     fun refresh() {
+        profileIndex = parent.ageProfileIndex
         hasPermission = reader.hasPermission()
         usage = if (hasPermission) reader.todayUsageSeconds() else emptyMap()
     }
 
     LaunchedEffect(Unit) { refresh() }
 
-    val policy = DefaultPolicies.forAge(profiles[selected].second)
+    val profile = AgeProfiles.all[profileIndex]
+    val policy = DefaultPolicies.forAge(profile.representativeAge)
     val now = LocalTime.now()
 
     Column(
         modifier = Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Age profile", fontWeight = FontWeight.Bold)
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            profiles.forEachIndexed { index, (label, _) ->
-                if (index == selected) {
-                    Button(
-                        onClick = { selected = index },
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(0.dp)
-                    ) { Text(label) }
-                } else {
-                    OutlinedButton(
-                        onClick = { selected = index },
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(0.dp)
-                    ) { Text(label) }
-                }
-            }
-        }
+        Text("Age profile: ${profile.label} (chosen by your parent)", fontWeight = FontWeight.Bold)
 
         if (ScreenTimeEngine.isBedtime(now, policy.bedtime)) {
             Card(
